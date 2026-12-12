@@ -1,0 +1,78 @@
+name: Development task (agent-ready)
+description: Describe a feature, bug fix, or maintenance task with testable acceptance criteria.
+title: "[Development]: "
+body:
+  - type: dropdown
+    id: task_type
+    attributes:
+      label: Task type
+      options:
+        - New gameplay feature
+        - Bug fix
+        - Gameplay balancing
+        - UI or visual improvement
+        - Performance or stability
+        - Test improvement
+        - Documentation or maintenance
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What is missing, broken, confusing, or worth improving?
+      placeholder: Describe the current situation and why it needs attention.
+    validations:
+      required: true
+
+  - type: textarea
+    id: desired_result
+    attributes:
+      label: Desired result
+      description: Describe the behavior or outcome you expect. Avoid prescribing an implementation unless necessary.
+      placeholder: After this task, what should the player or developer observe?
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: List observable conditions that must be met before the task is complete.
+      placeholder: |
+        - [ ] Expected behavior works.
+        - [ ] Existing behavior remains intact.
+        - [ ] Relevant regression tests pass.
+    validations:
+      required: true
+
+  - type: textarea
+    id: affected_systems
+    attributes:
+      label: Suspected affected systems
+      description: Optional. Name relevant systems or files if known; the agent must verify them before editing.
+      placeholder: e.g. boss AI, player movement, inventory UI, save/load
+
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and compatibility requirements
+      description: Record what must not change.
+      value: |
+        - Preserve existing gameplay, controls, settings, and save compatibility.
+        - Avoid unrelated refactors and new dependencies.
+        - Keep the change isolated on a dedicated branch.
+        - Do not merge the pull request.
+    validations:
+      required: true
+
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation expectations
+      description: Mention manual gameplay checks or edge cases in addition to automated tests.
+      placeholder: |
+        - Focused regression tests:
+        - Full regression suite:
+        - Manual desktop/gameplay checks:
