@@ -34,6 +34,14 @@ packaging
 
 ## Development workflow
 
-Development changes are made on focused feature branches and merged through pull requests. GitHub Actions runs the full regression suite on Ubuntu and Windows. Test logs and summaries are uploaded for review.
+Development work follows an issue-to-pull-request pipeline:
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, local test commands, branch conventions, and release packaging instructions.
+1. Describe a feature or bug using the **Development task (agent-ready)** issue template.
+2. Assign the issue to GitHub Copilot cloud agent, or start a cloud-agent task from a prompt.
+3. The specialized **Dungeon RPG Developer** agent follows `AGENTS.md`, inspects the existing implementation, writes focused changes and tests, and prepares a pull request.
+4. GitHub Actions runs regression checks on Ubuntu and Windows and builds a Windows package.
+5. Review the code diff, test report, and any required manual gameplay checks before merging.
+
+GitHub Copilot cloud agent requires an eligible paid Copilot plan and must be enabled for the account. The agent setup workflow is `.github/workflows/copilot-setup-steps.yml`; GitHub only uses this setup file after it is present on the repository's default branch.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, local test commands, AI-assisted development, branch conventions, and release packaging instructions.
