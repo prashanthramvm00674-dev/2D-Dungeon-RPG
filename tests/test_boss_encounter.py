@@ -96,7 +96,36 @@ def test_charge_hits_player_who_stays_in_its_lane():
     assert boss.state == "recover"
 
 
-def test_charge_stops_at_dungeon_wall():
+def test_charge_stops_if_a_wall_appears_during_the_charge():
+    class ToggleBlockingWorld(NoMovementWorld):
+        def __init__(self):
+            self.blocked = False
+
+        def collides_with_wall(self, rect):
+            return self.blocked and rect.right > 180
+
+    boss = DungeonBoss(100, 100)
+    boss.charge_cooldown = 0.0
+    player = FakePlayer(position=(310, 110))
+    world = ToggleBlockingWorld()
+
+    boss.update(player, 0.016, world)
+    assert boss.state == "charge_windup"
+
+    boss.update(player, boss.CHARGE_WINDUP + 0.01, world)
+    assert boss.state == "charging"
+
+    # Preserve the runtime wall check even if the lane becomes blocked after
+    # the warning has completed.
+    world.blocked = True
+    boss.update(player, boss.CHARGE_DURATION, world)
+
+    assert boss.state == "recover"
+    assert boss.rect.right <= 180
+    assert player.damage_taken == []
+
+
+def test_charge_rejects_a_wall_blocked_lane():
     class BlockingWorld(NoMovementWorld):
         def collides_with_wall(self, rect):
             return rect.right > 180
@@ -107,12 +136,34 @@ def test_charge_stops_at_dungeon_wall():
     world = BlockingWorld()
 
     boss.update(player, 0.016, world)
-    boss.update(player, boss.CHARGE_WINDUP + 0.01, world)
-    boss.update(player, boss.CHARGE_DURATION, world)
 
-    assert boss.state == "recover"
-    assert boss.rect.right <= 180
+    assert boss.state == "approach"
+    assert boss.telegraph_position is None
+    assert boss.charge_cooldown == 0.0
     assert player.damage_taken == []
+
+
+def test_charge_does_not_trigger_beyond_actual_reach():
+    boss = DungeonBoss(100, 100)
+    boss.charge_cooldown = 0.0
+    player = FakePlayer(position=(430, 110))
+
+    boss.update(player, 0.016, NoMovementWorld())
+
+    assert boss.state == "approach"
+    assert boss.telegraph_position is None
+    assert boss.charge_cooldown == 0.0
+
+
+def test_charge_can_trigger_near_its_maximum_reachable_distance():
+    boss = DungeonBoss(100, 100)
+    boss.charge_cooldown = 0.0
+    player = FakePlayer(position=(360, 110))
+
+    boss.update(player, 0.016, NoMovementWorld())
+
+    assert boss.state == "charge_windup"
+    assert boss.telegraph_position == player.rect.center
 
 
 def test_slam_is_telegraphed_and_can_be_dodged():
@@ -227,7 +278,10 @@ def main():
     test_boss_rebuilds_empty_path_when_off_tile_grid()
     test_charge_windup_locks_direction_and_can_be_dodged()
     test_charge_hits_player_who_stays_in_its_lane()
-    test_charge_stops_at_dungeon_wall()
+    test_charge_stops_if_a_wall_appears_during_the_charge()
+    test_charge_rejects_a_wall_blocked_lane()
+    test_charge_does_not_trigger_beyond_actual_reach()
+    test_charge_can_trigger_near_its_maximum_reachable_distance()
     test_slam_is_telegraphed_and_can_be_dodged()
     test_slam_damages_a_player_who_stays_in_the_warning()
     test_phase_two_shockwave_has_a_warning_and_can_hit()
