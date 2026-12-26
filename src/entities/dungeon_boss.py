@@ -12,13 +12,13 @@ class DungeonBoss:
     MAX_HEALTH = 780
     XP_REWARD = 150
 
-    # The 128x128 source drawing has a ground line at y=118. Cropping to
-    # that line and rendering at half scale makes the visible footprint
-    # consistent with the existing 48x48 collision rectangle.
+    # The 128x128 source drawing has a ground line at y=118. Crop to the
+    # grounded artwork, then scale it to a readable 80x74 visual size.
+    # The 48x48 collision rectangle remains the physical footprint.
     SPRITE_SOURCE_WIDTH = 128
     SPRITE_SOURCE_GROUND_Y = 118
-    SPRITE_RENDER_WIDTH = 64
-    SPRITE_RENDER_HEIGHT = 59
+    SPRITE_RENDER_WIDTH = 80
+    SPRITE_RENDER_HEIGHT = 74
 
     SLAM_RANGE = 118
     SLAM_RADIUS = 74
