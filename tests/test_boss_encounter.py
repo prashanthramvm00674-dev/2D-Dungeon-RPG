@@ -238,13 +238,15 @@ def test_boss_sprite_stays_upright_and_ground_anchored():
         assert rendered[direction].get_size() == (80, 74)
 
     # The marker remains in the upper-left for vertical/right facings.
+    # At the 80x74 render scale, the source marker's top row maps to y=7.
+    # Sampling y=7 avoids the transparent source row immediately above it.
     for direction in ("up", "right", "down"):
-        assert rendered[direction].get_at((8, 6)).a == 255
-        assert rendered[direction].get_at((71, 6)).a == 0
+        assert rendered[direction].get_at((8, 7)).a == 255
+        assert rendered[direction].get_at((71, 7)).a == 0
 
     # Left-facing art mirrors left-to-right, without exchanging top and side.
-    assert rendered["left"].get_at((71, 6)).a == 255
-    assert rendered["left"].get_at((8, 6)).a == 0
+    assert rendered["left"].get_at((71, 7)).a == 255
+    assert rendered["left"].get_at((8, 7)).a == 0
 
     collision_rect = pygame.Rect(100, 200, 48, 48)
     render_rect = boss._get_render_sprite_rect(collision_rect)
