@@ -156,6 +156,48 @@ def test_game_state_round_trip_including_boss_and_inventory():
         pygame.quit()
 
 
+def test_boss_charge_state_round_trip():
+    with tempfile.TemporaryDirectory() as directory:
+        pygame.init()
+        game = Game()
+        game.save_manager = SaveManager(Path(directory) / "charge_slot.json")
+        game.wave_manager.current_wave = game.wave_manager.total_waves
+        game.wave_manager.phase = WaveManager.BOSS
+
+        avoid_positions = [
+            (game.player.rect.x, game.player.rect.y),
+            (game.npc.rect.x, game.npc.rect.y),
+        ]
+        avoid_positions.extend(
+            (enemy.rect.x, enemy.rect.y)
+            for enemy in game.enemies
+            if not enemy.is_dead()
+        )
+        positions = game.world.get_edge_spawn_positions(
+            1, avoid_positions=avoid_positions
+        )
+        assert positions, "A safe boss position should be available."
+
+        game.boss = DungeonBoss(*positions[0])
+        game.boss.state = "charging"
+        game.boss.state_timer = 0.27
+        game.boss.charge_cooldown = 4.2
+        game.boss.facing_direction = "right"
+        game.boss.charge_direction = (1.0, 0.0)
+
+        assert game.save_game()
+        game.boss = None
+        assert game.load_game()
+
+        assert game.boss is not None
+        assert game.boss.state == "charging"
+        assert game.boss.state_timer == 0.27
+        assert game.boss.charge_cooldown == 4.2
+        assert game.boss.facing_direction == "right"
+        assert game.boss.charge_direction == (1.0, 0.0)
+        pygame.quit()
+
+
 def test_invalid_game_payload_does_not_mutate_live_state():
     with tempfile.TemporaryDirectory() as directory:
         pygame.init()
@@ -237,12 +279,13 @@ def main():
     test_save_manager_atomic_round_trip_and_validation()
     test_settings_persist_and_recover_from_corruption()
     test_game_state_round_trip_including_boss_and_inventory()
+    test_boss_charge_state_round_trip()
     test_invalid_game_payload_does_not_mutate_live_state()
     test_pause_menu_save_load_and_settings_controls()
     print(
         "Persistence tests passed: atomic saves, corrupt-file recovery, "
-        "full run and boss round-trip, pause-menu save/load, live settings, "
-        "and safe rejection of invalid state."
+        "boss round-trip including active charge, pause-menu save/load, "
+        "live settings, and safe rejection of invalid state."
     )
 
 

@@ -690,6 +690,9 @@ class Game:
                 "state_timer": float(boss.state_timer),
                 "attack_cooldown": float(boss.attack_cooldown),
                 "special_cooldown": float(boss.special_cooldown),
+                "charge_cooldown": float(boss.charge_cooldown),
+                "facing_direction": boss.facing_direction,
+                "charge_direction": [float(value) for value in boss.charge_direction],
                 "hit_flash_timer": float(boss.hit_flash_timer),
                 "telegraph_position": (
                     list(boss.telegraph_position)
@@ -912,7 +915,7 @@ class Game:
                 boss_data, "health", 0, new_boss.max_health, True
             )
             state = boss_data.get("state")
-            if state not in ("approach", "slam_windup", "pulse_windup", "recover"):
+            if state not in ("approach", "slam_windup", "pulse_windup", "charge_windup", "charging", "recover"):
                 raise ValueError("The saved boss state is invalid.")
             new_boss.state = state
             new_boss.state_timer = number(boss_data, "state_timer", 0, 60, default=0.0)
@@ -922,6 +925,35 @@ class Game:
             new_boss.special_cooldown = number(
                 boss_data, "special_cooldown", 0, 60, default=0.0
             )
+            new_boss.charge_cooldown = number(
+                boss_data, "charge_cooldown", 0, 60, default=0.0
+            )
+            facing = boss_data.get("facing_direction", "up")
+            if facing not in ("up", "right", "down", "left"):
+                raise ValueError("The saved boss facing direction is invalid.")
+            new_boss.facing_direction = facing
+            charge_direction = boss_data.get("charge_direction", [0.0, -1.0])
+            if (
+                not isinstance(charge_direction, list)
+                or len(charge_direction) != 2
+                or any(
+                    isinstance(part, bool)
+                    or not isinstance(part, (int, float))
+                    or not math.isfinite(float(part))
+                    for part in charge_direction
+                )
+            ):
+                raise ValueError("The saved boss charge direction is invalid.")
+            direction_x, direction_y = map(float, charge_direction)
+            direction_length = math.hypot(direction_x, direction_y)
+            if not 0.9 <= direction_length <= 1.1:
+                raise ValueError("The saved boss charge direction is not normalized.")
+            new_boss.charge_direction = (
+                direction_x / direction_length,
+                direction_y / direction_length,
+            )
+            if state in ("charge_windup", "charging") and "charge_direction" not in boss_data:
+                raise ValueError("The saved active charge has no locked direction.")
             new_boss.hit_flash_timer = number(
                 boss_data, "hit_flash_timer", 0, 1, default=0.0
             )
@@ -946,6 +978,8 @@ class Game:
                 new_boss.telegraph_position = (int(telegraph[0]), int(telegraph[1]))
             else:
                 new_boss.telegraph_position = None
+            if state == "charge_windup" and new_boss.telegraph_position is None:
+                raise ValueError("A saved charge wind-up has no target warning.")
             if not new_boss.is_dead() and self.world.collides_with_wall(new_boss.rect):
                 raise ValueError("The saved boss position intersects a wall.")
             if phase != new_wave.BOSS and not new_boss.is_dead():
