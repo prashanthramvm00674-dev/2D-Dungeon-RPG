@@ -2,7 +2,9 @@ name: Dungeon regression checks
 
 on:
   push:
-    branches: [main, feature/enemy-waves, feature/dungeon-quest, feature/ashen-warden-dialogue, feature/dungeon-boss-encounter, feature/polish-persistence]
+    branches: [main, feature/enemy-waves, feature/dungeon-quest, feature/ashen-warden-dialogue, feature/dungeon-boss-encounter, feature/polish-persistence, feature/ashen-titan-v2]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +50,9 @@ jobs:
 
       - name: Test four-wave and boss state machine
         run: python tests/test_wave_manager.py
+
+      - name: Test Ashen Titan navigation
+        run: python tests/test_boss_navigation.py
 
       - name: Test Ashen Titan combat and rendering
         run: python tests/test_boss_encounter.py
