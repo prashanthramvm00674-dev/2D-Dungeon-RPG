@@ -34,7 +34,10 @@ class DungeonBoss:
 
     # Berserker Charge: a committed, dodgeable rush with wall-safe substeps.
     CHARGE_MIN_RANGE = 170
-    CHARGE_TRIGGER_RANGE = 360
+    # Absolute ceiling: 223.6px travel plus the maximum diagonal contact
+    # allowance for the 48x48 boss and 40x40 player hitboxes. The exact
+    # directional limit is calculated before each charge.
+    CHARGE_TRIGGER_RANGE = 286
     CHARGE_DAMAGE = 34
     CHARGE_SPEED = 430
     CHARGE_WINDUP = 0.68
@@ -171,13 +174,19 @@ class DungeonBoss:
             )
             return
 
+        charge_direction = (
+            (dx / distance, dy / distance) if distance > 0.0 else (0.0, 0.0)
+        )
         if (
             self.charge_cooldown <= 0.0
             and self.CHARGE_MIN_RANGE <= distance <= self.CHARGE_TRIGGER_RANGE
+            and self._can_charge_target(
+                player, world, charge_direction, distance
+            )
         ):
             # Lock the player's current position. Dodging during the warning
             # can therefore make the charge miss instead of homing unfairly.
-            self.charge_direction = (dx / distance, dy / distance)
+            self.charge_direction = charge_direction
             self._update_facing(dx, dy)
             self.state = "charge_windup"
             self.state_timer = self.CHARGE_WINDUP
@@ -188,6 +197,68 @@ class DungeonBoss:
             return
 
         self._move_toward(player, dt, world)
+
+    def _can_charge_target(self, player, world, direction, distance):
+        """Check that the target is reachable and the full charge lane is clear."""
+        half_width = (self.rect.width + player.rect.width) / 2.0
+        half_height = (self.rect.height + player.rect.height) / 2.0
+
+        # For a locked straight-line direction, determine how much centre
+        # separation remains when the two axis-aligned hitboxes first touch.
+        contact_limits = []
+        if abs(direction[0]) > 1e-9:
+            contact_limits.append(half_width / abs(direction[0]))
+        if abs(direction[1]) > 1e-9:
+            contact_limits.append(half_height / abs(direction[1]))
+
+        if not contact_limits:
+            return False
+
+        contact_margin = min(contact_limits)
+        maximum_reach = (
+            self.CHARGE_SPEED * self.CHARGE_DURATION + contact_margin
+        )
+        if distance > min(self.CHARGE_TRIGGER_RANGE, maximum_reach):
+            return False
+
+        return self._has_clear_charge_lane(player, world, direction)
+
+    def _has_clear_charge_lane(self, player, world, direction):
+        """Simulate the charge's swept hitbox without changing the boss state."""
+        total_distance = self.CHARGE_SPEED * self.CHARGE_DURATION
+        steps = max(1, int(math.ceil(total_distance / 3.0)))
+        step_dx = direction[0] * total_distance / steps
+        step_dy = direction[1] * total_distance / steps
+        accumulated_x = 0.0
+        accumulated_y = 0.0
+        applied_x = 0
+        applied_y = 0
+
+        for _ in range(steps):
+            accumulated_x += step_dx
+            accumulated_y += step_dy
+            next_x = int(round(accumulated_x))
+            next_y = int(round(accumulated_y))
+            move_x = next_x - applied_x
+            move_y = next_y - applied_y
+            applied_x = next_x
+            applied_y = next_y
+
+            if move_x == 0 and move_y == 0:
+                continue
+
+            candidate = self.rect.copy()
+            candidate.x += move_x
+            candidate.y += move_y
+
+            # A wall before the target makes this an invalid charge lane.
+            if world.collides_with_wall(candidate):
+                return False
+
+            if candidate.colliderect(player.rect):
+                return True
+
+        return False
 
     def _resolve_slam(self, player):
         target = self.telegraph_position
