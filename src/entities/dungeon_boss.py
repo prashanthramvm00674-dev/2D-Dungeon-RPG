@@ -248,9 +248,11 @@ class DungeonBoss:
                 continue
 
             candidate = self.rect.copy()
-            candidate.x += move_x
-            candidate.y += move_y
+            candidate.x += next_x
+            candidate.y += next_y
 
+            # Use cumulative offsets so this preflight follows the exact swept
+            # path rather than testing every step beside the starting position.
             # A wall before the target makes this an invalid charge lane.
             if world.collides_with_wall(candidate):
                 return False
