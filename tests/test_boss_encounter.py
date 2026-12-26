@@ -184,21 +184,26 @@ def test_boss_sprite_stays_upright_and_ground_anchored():
     for direction in ("up", "right", "down", "left"):
         boss.facing_direction = direction
         rendered[direction] = boss._prepare_render_sprite(source)
-        assert rendered[direction].get_size() == (64, 59)
+        assert rendered[direction].get_size() == (80, 74)
 
     # The marker remains in the upper-left for vertical/right facings.
     for direction in ("up", "right", "down"):
-        assert rendered[direction].get_at((7, 6)).a == 255
-        assert rendered[direction].get_at((56, 6)).a == 0
+        assert rendered[direction].get_at((8, 6)).a == 255
+        assert rendered[direction].get_at((71, 6)).a == 0
 
     # Left-facing art mirrors left-to-right, without exchanging top and side.
-    assert rendered["left"].get_at((56, 6)).a == 255
-    assert rendered["left"].get_at((7, 6)).a == 0
+    assert rendered["left"].get_at((71, 6)).a == 255
+    assert rendered["left"].get_at((8, 6)).a == 0
 
     collision_rect = pygame.Rect(100, 200, 48, 48)
     render_rect = boss._get_render_sprite_rect(collision_rect)
     assert render_rect.midbottom == collision_rect.midbottom
-    assert render_rect.size == (64, 59)
+    assert render_rect.size == (80, 74)
+    assert collision_rect.size == (48, 48), (
+        "Visual scaling must not change the boss physical hitbox."
+    )
+    assert render_rect.centerx == collision_rect.centerx
+    assert render_rect.bottom == collision_rect.bottom
 
     pygame.quit()
 
