@@ -12,6 +12,14 @@ class DungeonBoss:
     MAX_HEALTH = 780
     XP_REWARD = 150
 
+    # The 128x128 source drawing has a ground line at y=118. Cropping to
+    # that line and rendering at half scale makes the visible footprint
+    # consistent with the existing 48x48 collision rectangle.
+    SPRITE_SOURCE_WIDTH = 128
+    SPRITE_SOURCE_GROUND_Y = 118
+    SPRITE_RENDER_WIDTH = 64
+    SPRITE_RENDER_HEIGHT = 59
+
     SLAM_RANGE = 118
     SLAM_RADIUS = 74
     SLAM_DAMAGE = 28
@@ -523,8 +531,11 @@ class DungeonBoss:
             return
 
         rect = camera.apply(self.rect)
-        sprite = pygame.Surface((128, 128), pygame.SRCALPHA)
-        cx = 64
+        sprite = pygame.Surface(
+            (self.SPRITE_SOURCE_WIDTH, self.SPRITE_SOURCE_WIDTH),
+            pygame.SRCALPHA,
+        )
+        cx = self.SPRITE_SOURCE_WIDTH // 2
 
         # Warm skin, dark leather, weathered bronze, and volcanic steel.
         outline = (24, 13, 14)
@@ -909,20 +920,47 @@ class DungeonBoss:
                 )
                 pygame.draw.line(screen, (175, 48, 31), start, end, 2)
 
-        rotation = {
-            "up": 0,
-            "right": 270,
-            "down": 180,
-            "left": 90,
-        }[self.facing_direction]
-        oriented_sprite = pygame.transform.rotate(sprite, rotation)
+        oriented_sprite = self._prepare_render_sprite(sprite)
         screen.blit(
             oriented_sprite,
-            (
-                rect.centerx - oriented_sprite.get_width() // 2,
-                rect.centery - oriented_sprite.get_height() // 2,
-            ),
+            self._get_render_sprite_rect(rect),
         )
+
+    def _prepare_render_sprite(self, sprite):
+        """Crop, orient, and scale the artwork without tilting the warrior."""
+        source_bounds = pygame.Rect(
+            0,
+            0,
+            self.SPRITE_SOURCE_WIDTH,
+            self.SPRITE_SOURCE_GROUND_Y,
+        )
+        grounded_sprite = sprite.subsurface(source_bounds).copy()
+
+        # The artwork is authored facing right/front. A horizontal mirror is
+        # sufficient for left-facing movement; never rotate the whole body.
+        if self.facing_direction == "left":
+            grounded_sprite = pygame.transform.flip(
+                grounded_sprite, True, False
+            )
+
+        # pygame.transform.scale uses nearest-neighbour sampling, preserving
+        # the crisp pixel-art edges while fitting the visible body to its
+        # 48px physical footprint.
+        return pygame.transform.scale(
+            grounded_sprite,
+            (self.SPRITE_RENDER_WIDTH, self.SPRITE_RENDER_HEIGHT),
+        )
+
+    def _get_render_sprite_rect(self, screen_rect):
+        """Anchor the sprite's feet/shadow to the collision rectangle bottom."""
+        render_rect = pygame.Rect(
+            0,
+            0,
+            self.SPRITE_RENDER_WIDTH,
+            self.SPRITE_RENDER_HEIGHT,
+        )
+        render_rect.midbottom = (screen_rect.centerx, screen_rect.bottom)
+        return render_rect
 
     def render_telegraph(self, screen, camera):
         '''Render the charge lane and existing circular attack warnings.'''
