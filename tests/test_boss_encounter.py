@@ -173,6 +173,36 @@ def test_damage_is_clamped_and_death_is_stable():
     assert boss.health == 0
 
 
+def test_boss_sprite_stays_upright_and_ground_anchored():
+    """All facings stay vertical; left-facing art mirrors horizontally only."""
+    pygame.init()
+    boss = DungeonBoss(100, 100)
+    source = pygame.Surface((128, 128), pygame.SRCALPHA)
+    pygame.draw.rect(source, (220, 40, 40, 255), pygame.Rect(12, 10, 8, 8))
+
+    rendered = {}
+    for direction in ("up", "right", "down", "left"):
+        boss.facing_direction = direction
+        rendered[direction] = boss._prepare_render_sprite(source)
+        assert rendered[direction].get_size() == (64, 59)
+
+    # The marker remains in the upper-left for vertical/right facings.
+    for direction in ("up", "right", "down"):
+        assert rendered[direction].get_at((7, 6)).a == 255
+        assert rendered[direction].get_at((56, 6)).a == 0
+
+    # Left-facing art mirrors left-to-right, without exchanging top and side.
+    assert rendered["left"].get_at((56, 6)).a == 255
+    assert rendered["left"].get_at((7, 6)).a == 0
+
+    collision_rect = pygame.Rect(100, 200, 48, 48)
+    render_rect = boss._get_render_sprite_rect(collision_rect)
+    assert render_rect.midbottom == collision_rect.midbottom
+    assert render_rect.size == (64, 59)
+
+    pygame.quit()
+
+
 def test_boss_art_telegraph_and_health_bar_render():
     pygame.init()
     screen = pygame.display.set_mode((800, 600))
@@ -197,6 +227,7 @@ def main():
     test_slam_damages_a_player_who_stays_in_the_warning()
     test_phase_two_shockwave_has_a_warning_and_can_hit()
     test_damage_is_clamped_and_death_is_stable()
+    test_boss_sprite_stays_upright_and_ground_anchored()
     test_boss_art_telegraph_and_health_bar_render()
     print(
         "Boss tests passed: charge wind-up/dodge/hit/wall collision, "
